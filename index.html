@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>WNBA Tonight &mdash; 2026-06-22</title>
+<title>WNBA Tonight</title>
 <style>
   :root {
     --bg: #ffffff;
@@ -36,14 +36,37 @@
   h1 { margin: 0; font-size: 17px; letter-spacing: 0.3px; }
   h1 .sub { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 14px; }
   .grow { flex: 1; }
+  input[type=date], button {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer;
+    color-scheme: light;
+  }
+  button:hover, input[type=date]:hover { border-color: var(--border-2); }
+  button.primary { background: #2a3f6e; border-color: #355188; color: #fff; }
+  button.primary:hover { background: #355188; }
   .meta { color: var(--muted); font-size: 12px; }
   main { padding: 16px 20px 60px; max-width: 1400px; margin: 0 auto; }
+  .status { padding: 30px; text-align: center; color: var(--muted); }
+  .status.err { color: var(--bad); }
+  .progress { margin-top: 6px; color: var(--muted); font-size: 12px; }
+  .spinner {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    animation: spin .9s linear infinite; margin: 0 auto 12px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
   .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
   .card {
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
     overflow: hidden; box-shadow: 0 1px 3px rgba(20,30,50,0.06);
     display: flex; flex-direction: column;
+    transition: border-color .15s, box-shadow .15s;
   }
+  .card:hover { box-shadow: 0 2px 8px rgba(20,30,50,0.10); border-color: var(--border-2); }
+  .card.final { opacity: 0.75; }
+  .card.live { border-color: var(--bad); box-shadow: 0 0 0 1px rgba(239,68,68,0.25); }
+
   .card-head {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: 10px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);
@@ -61,6 +84,8 @@
   .pill.rest-good { color: var(--good); border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.08); }
   .pill.rest-bad  { color: var(--bad);  border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.08); }
   .pill.inj-pill  { color: var(--bad);  border-color: rgba(248,113,113,0.35); background: rgba(248,113,113,0.06); }
+  .pill.live { color: #fff; background: var(--bad); border-color: var(--bad); text-transform: uppercase; }
+  .pill.final-pill { color: var(--muted); }
 
   .team-row {
     display: grid; grid-template-columns: 40px 1fr; gap: 12px;
@@ -119,7 +144,7 @@
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
     padding: 10px 14px; border-top: 1px solid var(--border); background: var(--panel);
   }
-  .edge-cell { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); position: relative; }
+  .edge-cell { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel-2); }
   .edge-cell.edge-play { border-color: var(--good); background: rgba(74,222,128,0.08); }
   .edge-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
   .edge-row { font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -131,21 +156,20 @@
     font-size: 11px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.3px;
   }
 
-  .card-details {
-    border-top: 1px solid var(--border); background: var(--panel-2);
-  }
+  .card-details { border-top: 1px solid var(--border); background: var(--panel-2); }
   .card-details summary {
     padding: 8px 14px; cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600;
     list-style: none;
   }
   .card-details summary::-webkit-details-marker { display: none; }
-  .card-details summary::after { content: " &#9662;"; }
-  .card-details[open] summary::after { content: " &#9652;"; }
+  .card-details summary::after { content: " ▾"; }
+  .card-details[open] summary::after { content: " ▴"; }
   .card-details summary:hover { color: var(--text); }
   .details-body { padding: 0 14px 12px; }
   .ff-header { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
 
   .muted { color: var(--muted); }
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
 
   .model-info {
     margin: 24px auto 0; max-width: 900px; padding: 14px 18px;
@@ -158,310 +182,909 @@
   footer { text-align: center; color: var(--muted); font-size: 12px; padding: 30px 20px; }
   .src-list { color: var(--dim); font-size: 11px; margin-top: 4px; }
   .src-list a { color: var(--dim); text-decoration: none; border-bottom: 1px dotted var(--dim); }
-  .empty { padding: 40px; text-align: center; color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
-    <h1>WNBA Tonight <span class="sub">2026-06-22 &middot; 4 games</span></h1>
+    <h1>WNBA Tonight <span class="sub" id="dateLabel"></span></h1>
     <span class="grow"></span>
-    <span class="meta">Generated 2026-06-22 09:32 MST &middot; <a href="wnba_tonight_2026-06-22.csv" style="color:var(--info);text-decoration:none">Export CSV</a></span>
+    <button id="prevDay" title="Previous day">&larr;</button>
+    <input type="date" id="datePicker" />
+    <button id="nextDay" title="Next day">&rarr;</button>
+    <button id="todayBtn">Today</button>
+    <button class="primary" id="refreshBtn">Refresh</button>
+    <button id="exportBtn" title="Download CSV">Export CSV</button>
   </div>
-  <div class="bar" style="margin-top:6px">
-    <span class="meta">Power-rating + 538-style Elo, blended &middot; Injury &amp; rest adjustments applied &middot; DraftKings pregame lines</span>
+  <div class="bar" style="margin-top:8px">
+    <span class="meta" id="updatedAt"></span>
+    <span class="grow"></span>
+    <span class="meta">Times Arizona/MST · Source: ESPN public WNBA API · DraftKings pregame lines</span>
   </div>
 </header>
 <main>
-<div class='grid'>
-<article class="card">
- <div class="card-head">
-  <span class="time">4:00 PM MST</span>
-  <span class="grow"></span>
-  <span class="pill dk-pill">DK CHI -2.5 &middot; O/U 170.5</span>
-  <span class="pill ml-pill">ML -148 / +124</span>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/chi.png" alt="CHI" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Chicago Sky</span> </div>
-   <div class="stats-row"><span class='stat bad'><span class='lbl'>ORtg</span>98.9</span> <span class='stat mid'><span class='lbl'>DRtg</span>103.9</span> <span class='stat '><span class='lbl'>Pace</span>84.6</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>3 OUT &minus;7p</span> <span class='inj-list'>Courtney Vandersloot (unk) · DiJonai Carrington (unk) · Rickea Jackson (STAR)</span></div>
-  </div>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/con.png" alt="CON" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Connecticut Sun</span> <span class="pill home-pill">HOME</span> <span class='pill rest-good'>+rest</span></div>
-   <div class="stats-row"><span class='stat bad'><span class='lbl'>ORtg</span>95</span> <span class='stat bad'><span class='lbl'>DRtg</span>107.6</span> <span class='stat '><span class='lbl'>Pace</span>82.6</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>1 OUT &minus;2p</span> <span class='inj-list'>Hailey Van Lith (rot)</span></div>
-  </div>
- </div>
-
- <div class="pred">
-  <div class="winbar">
-   <div class="winbar-away " style="width:29%">CHI 29%</div>
-   <div class="winbar-home fav" style="width:71%">71% CON</div>
-  </div>
-  <div class="pred-line">
-   <span>Proj: <b>CHI 79.8</b> &mdash; <b>85.4 CON</b></span>
-   <span>Total <b>165.2</b></span>
-   <span class="grow"></span>
-   <span class="muted">Pick: <b>Connecticut Sun</b></span>
-  </div>
- </div>
-
- <div class="edges">
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Spread</div>
-   <div class="edge-row">Model: <b>CHI -5.5</b> / <b>CON +5.5</b></div>
-   <div class="edge-row muted">DK: CHI -2.5 / CON +2.5 <span class="edge-num">(+8.0)</span></div>
-   <div class='play-badge'>PLAY CON 2.5</div>
-  </div>
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Total</div>
-   <div class="edge-row">Model: <b>165.2</b></div>
-   <div class="edge-row muted">DK: 170.5 <span class="edge-num">(-5.3)</span></div>
-   <div class='play-badge'>PLAY UNDER 170.5</div>
-  </div>
- </div>
-
- <details class="card-details">
-  <summary>Four factors &amp; Elo</summary>
-  <div class="details-body">
-   <div class="ff-header">CHI offense</div>
-   <div class="stats-row"><span class='stat mid'><span class='lbl'>eFG%</span>47.4</span> <span class='stat mid'><span class='lbl'>TOV%</span>14.5</span> <span class='stat bad'><span class='lbl'>ORB%</span>22.5</span> <span class='stat good'><span class='lbl'>FTr</span>0.37</span></div>
-   <div class="ff-header">CON offense</div>
-   <div class="stats-row"><span class='stat mid'><span class='lbl'>eFG%</span>46.2</span> <span class='stat mid'><span class='lbl'>TOV%</span>15.3</span> <span class='stat good'><span class='lbl'>ORB%</span>28.7</span> <span class='stat good'><span class='lbl'>FTr</span>0.31</span></div>
-   <div class="ff-header">Elo ratings</div>
-   <div class="stats-row"><span class='stat '><span class='lbl'>CHI</span>1357</span> <span class='stat '><span class='lbl'>CON</span>1235</span></div>
-  </div>
- </details>
-</article>
-<article class="card">
- <div class="card-head">
-  <span class="time">4:30 PM MST</span>
-  <span class="grow"></span>
-  <span class="pill dk-pill">DK TOR +14.5 &middot; O/U 178.5</span>
-  <span class="pill ml-pill">ML +700 / -1100</span>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/tor.png" alt="TOR" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Toronto Tempo</span> <span class='pill rest-good'>+rest</span></div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>ORtg</span>105.6</span> <span class='stat bad'><span class='lbl'>DRtg</span>108.3</span> <span class='stat '><span class='lbl'>Pace</span>83.5</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>3 OUT &minus;8p</span> <span class='inj-list'>Nyara Sabally (STAR) · Brittney Sykes (STAR) · Kiki Rice (STAR)</span></div>
-  </div>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/atl.png" alt="ATL" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Atlanta Dream</span> <span class="pill home-pill">HOME</span> </div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>ORtg</span>106.7</span> <span class='stat mid'><span class='lbl'>DRtg</span>100.2</span> <span class='stat '><span class='lbl'>Pace</span>83.5</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>2 OUT &minus;3p</span> <span class='inj-list'>Aaliyah Nye · Brionna Jones (unk)</span></div>
-  </div>
- </div>
-
- <div class="pred">
-  <div class="winbar">
-   <div class="winbar-away " style="width:10%">TOR 10%</div>
-   <div class="winbar-home fav" style="width:90%">90% ATL</div>
-  </div>
-  <div class="pred-line">
-   <span>Proj: <b>TOR 76.2</b> &mdash; <b>90.2 ATL</b></span>
-   <span>Total <b>166.4</b></span>
-   <span class="grow"></span>
-   <span class="muted">Pick: <b>Atlanta Dream</b></span>
-  </div>
- </div>
-
- <div class="edges">
-  <div class="edge-cell edge-none">
-   <div class="edge-label">Spread</div>
-   <div class="edge-row">Model: <b>TOR -14.0</b> / <b>ATL +14.0</b></div>
-   <div class="edge-row muted">DK: TOR +14.5 / ATL -14.5 <span class="edge-num">(-0.5)</span></div>
-   
-  </div>
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Total</div>
-   <div class="edge-row">Model: <b>166.4</b></div>
-   <div class="edge-row muted">DK: 178.5 <span class="edge-num">(-12.1)</span></div>
-   <div class='play-badge'>PLAY UNDER 178.5</div>
-  </div>
- </div>
-
- <details class="card-details">
-  <summary>Four factors &amp; Elo</summary>
-  <div class="details-body">
-   <div class="ff-header">TOR offense</div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>eFG%</span>50.3</span> <span class='stat mid'><span class='lbl'>TOV%</span>14.3</span> <span class='stat mid'><span class='lbl'>ORB%</span>24.4</span> <span class='stat good'><span class='lbl'>FTr</span>0.33</span></div>
-   <div class="ff-header">ATL offense</div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>eFG%</span>50.8</span> <span class='stat mid'><span class='lbl'>TOV%</span>15.1</span> <span class='stat good'><span class='lbl'>ORB%</span>33</span> <span class='stat good'><span class='lbl'>FTr</span>0.36</span></div>
-   <div class="ff-header">Elo ratings</div>
-   <div class="stats-row"><span class='stat '><span class='lbl'>TOR</span>1447</span> <span class='stat '><span class='lbl'>ATL</span>1660</span></div>
-  </div>
- </details>
-</article>
-<article class="card">
- <div class="card-head">
-  <span class="time">5:00 PM MST</span>
-  <span class="grow"></span>
-  <span class="pill dk-pill">DK PHX +7.5 &middot; O/U 177.5</span>
-  <span class="pill ml-pill">ML +230 / -285</span>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/phx.png" alt="PHX" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Phoenix Mercury</span> </div>
-   <div class="stats-row"><span class='stat mid'><span class='lbl'>ORtg</span>101</span> <span class='stat mid'><span class='lbl'>DRtg</span>104.7</span> <span class='stat '><span class='lbl'>Pace</span>81.7</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>3 OUT &minus;7p</span> <span class='inj-list'>Monique Akoa Makani (STAR) · Jovana Nogic (rot) · Sami Whitcomb (unk)</span></div>
-  </div>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/ind.png" alt="IND" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Indiana Fever</span> <span class="pill home-pill">HOME</span> </div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>ORtg</span>106</span> <span class='stat mid'><span class='lbl'>DRtg</span>101.8</span> <span class='stat '><span class='lbl'>Pace</span>87.9</span></div>
-   <div class='inj-row inj-clean'>No notable injuries</div>
-  </div>
- </div>
-
- <div class="pred">
-  <div class="winbar">
-   <div class="winbar-away " style="width:8%">PHX 8%</div>
-   <div class="winbar-home fav" style="width:92%">92% IND</div>
-  </div>
-  <div class="pred-line">
-   <span>Proj: <b>PHX 77.2</b> &mdash; <b>92.4 IND</b></span>
-   <span>Total <b>169.7</b></span>
-   <span class="grow"></span>
-   <span class="muted">Pick: <b>Indiana Fever</b></span>
-  </div>
- </div>
-
- <div class="edges">
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Spread</div>
-   <div class="edge-row">Model: <b>PHX -15.2</b> / <b>IND +15.2</b></div>
-   <div class="edge-row muted">DK: PHX +7.5 / IND -7.5 <span class="edge-num">(+7.7)</span></div>
-   <div class='play-badge'>PLAY IND -7.5</div>
-  </div>
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Total</div>
-   <div class="edge-row">Model: <b>169.7</b></div>
-   <div class="edge-row muted">DK: 177.5 <span class="edge-num">(-7.8)</span></div>
-   <div class='play-badge'>PLAY UNDER 177.5</div>
-  </div>
- </div>
-
- <details class="card-details">
-  <summary>Four factors &amp; Elo</summary>
-  <div class="details-body">
-   <div class="ff-header">PHX offense</div>
-   <div class="stats-row"><span class='stat mid'><span class='lbl'>eFG%</span>49</span> <span class='stat mid'><span class='lbl'>TOV%</span>15.7</span> <span class='stat mid'><span class='lbl'>ORB%</span>23.1</span> <span class='stat good'><span class='lbl'>FTr</span>0.36</span></div>
-   <div class="ff-header">IND offense</div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>eFG%</span>53.8</span> <span class='stat bad'><span class='lbl'>TOV%</span>17.5</span> <span class='stat mid'><span class='lbl'>ORB%</span>25.1</span> <span class='stat good'><span class='lbl'>FTr</span>0.34</span></div>
-   <div class="ff-header">Elo ratings</div>
-   <div class="stats-row"><span class='stat '><span class='lbl'>PHX</span>1387</span> <span class='stat '><span class='lbl'>IND</span>1539</span></div>
-  </div>
- </details>
-</article>
-<article class="card">
- <div class="card-head">
-  <span class="time">7:00 PM MST</span>
-  <span class="grow"></span>
-  <span class="pill dk-pill">DK DAL -9.5 &middot; O/U 169.5</span>
-  <span class="pill ml-pill">ML -440 / +340</span>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/dal.png" alt="DAL" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Dallas Wings</span> </div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>ORtg</span>106.9</span> <span class='stat mid'><span class='lbl'>DRtg</span>101.7</span> <span class='stat '><span class='lbl'>Pace</span>83</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>2 OUT &minus;3p</span> <span class='inj-list'>Odyssey Sims (rot) · Alanna Smith</span></div>
-  </div>
- </div>
-
- <div class="team-row">
-  <div class="logo"><img src="https://a.espncdn.com/i/teamlogos/wnba/500/sea.png" alt="SEA" onerror="this.style.display='none'"></div>
-  <div class="team-block">
-   <div class="team-line"><span class="team-name">Seattle Storm</span> <span class="pill home-pill">HOME</span> </div>
-   <div class="stats-row"><span class='stat bad'><span class='lbl'>ORtg</span>94.4</span> <span class='stat mid'><span class='lbl'>DRtg</span>103.2</span> <span class='stat '><span class='lbl'>Pace</span>81.5</span></div>
-   <div class='inj-row'><span class='pill inj-pill'>3 OUT &minus;5p</span> <span class='inj-list'>Taina Mair · Jordan Horston (rot) · Ezi Magbegor (unk)</span></div>
-  </div>
- </div>
-
- <div class="pred">
-  <div class="winbar">
-   <div class="winbar-away fav" style="width:75%">DAL 75%</div>
-   <div class="winbar-home " style="width:25%">25% SEA</div>
-  </div>
-  <div class="pred-line">
-   <span>Proj: <b>DAL 86</b> &mdash; <b>78.6 SEA</b></span>
-   <span>Total <b>164.5</b></span>
-   <span class="grow"></span>
-   <span class="muted">Pick: <b>Dallas Wings</b></span>
-  </div>
- </div>
-
- <div class="edges">
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Spread</div>
-   <div class="edge-row">Model: <b>DAL +7.4</b> / <b>SEA -7.4</b></div>
-   <div class="edge-row muted">DK: DAL -9.5 / SEA +9.5 <span class="edge-num">(+2.1)</span></div>
-   <div class='play-badge'>PLAY SEA 9.5</div>
-  </div>
-  <div class="edge-cell edge-play">
-   <div class="edge-label">Total</div>
-   <div class="edge-row">Model: <b>164.5</b></div>
-   <div class="edge-row muted">DK: 169.5 <span class="edge-num">(-5.0)</span></div>
-   <div class='play-badge'>PLAY UNDER 169.5</div>
-  </div>
- </div>
-
- <details class="card-details">
-  <summary>Four factors &amp; Elo</summary>
-  <div class="details-body">
-   <div class="ff-header">DAL offense</div>
-   <div class="stats-row"><span class='stat good'><span class='lbl'>eFG%</span>51.8</span> <span class='stat good'><span class='lbl'>TOV%</span>13</span> <span class='stat mid'><span class='lbl'>ORB%</span>24.9</span> <span class='stat good'><span class='lbl'>FTr</span>0.27</span></div>
-   <div class="ff-header">SEA offense</div>
-   <div class="stats-row"><span class='stat mid'><span class='lbl'>eFG%</span>47.1</span> <span class='stat mid'><span class='lbl'>TOV%</span>16.5</span> <span class='stat bad'><span class='lbl'>ORB%</span>20.4</span> <span class='stat good'><span class='lbl'>FTr</span>0.3</span></div>
-   <div class="ff-header">Elo ratings</div>
-   <div class="stats-row"><span class='stat '><span class='lbl'>DAL</span>1629</span> <span class='stat '><span class='lbl'>SEA</span>1274</span></div>
-  </div>
- </details>
-</article>
-</div>
+  <div id="status" class="status"></div>
+  <div id="grid" class="grid"></div>
 </main>
 <footer>
   <details class="model-info">
     <summary>How the prediction model works</summary>
     <p style="margin-top:10px">A blend of two heuristic models &mdash; neither is trained on outcomes, so treat the numbers as defensible <em>starting points</em>, not verdicts.</p>
-    <p style="margin-top:10px"><b>Power rating</b> (per-possession):</p>
-    <ul>
-      <li>From box scores: <code>POSS = FGA - ORB + TOV + 0.44&middot;FTA</code>, <code>ORtg = 100&middot;PTS/POSS</code>, <code>DRtg</code> symmetric, <code>Pace</code> = POSS/game.</li>
-      <li>Expected points: <code>pace_avg &middot; (ORtg_off + DRtg_def)/200</code> per team, plus &plusmn;HCA/2.</li>
-    </ul>
+    <p style="margin-top:10px"><b>Power rating</b> (per-possession): <code>POSS = FGA - ORB + TOV + 0.44&middot;FTA</code>, <code>ORtg = 100&middot;PTS/POSS</code>, <code>DRtg</code> symmetric, <code>Pace</code> = POSS/game. Expected points: <code>pace_avg &middot; (ORtg_off + DRtg_def)/200</code> per team, plus &plusmn;HCA/2 (HCA = 4.0 pts).</p>
     <p><b>538-style Elo</b>: start 1500, K=28, HCA=100 Elo, MOV multiplier <code>ln(|margin|+1) &middot; 2.2/(winnerEloDiff&middot;0.001 + 2.2)</code>, 28 Elo &asymp; 1 point.</p>
+    <p><b>Calibration</b>: total multiplied by <code>1.021</code> (backtest of 59 games since 2026-06-01: raw model was under-predicting totals by 3.5 pts). After calibration: total mean bias +0.02, spread bias &minus;0.6, winner accuracy 78%.</p>
     <p><b>Adjustments</b>:</p>
     <ul>
-      <li><b>Injuries</b>: each OUT player. STAR (MPG&ge;25 or PPG&ge;14) &minus;3 pts; rotation (MPG&ge;15) &minus;2; role &minus;1; unknown (no season data) &minus;2. Capped at 8/team.</li>
+      <li><b>Injuries</b>: each OUT/Doubtful player. STAR (MPG&ge;25 or PPG&ge;14) &minus;3 pts; rotation (MPG&ge;15) &minus;2; role &minus;1; unknown (no season data) &minus;2. Capped at 8/team.</li>
       <li><b>Rest</b>: back-to-back &minus;1 pt; 2+ days rest +0.5 pt.</li>
     </ul>
     <p><b>Edges</b>: model_spread &minus; market_spread (DK provider 100). Plays flagged when |edge| &ge; 2 pts (spread) or 4 pts (total).</p>
-    <p><b>Four-factor coloring</b>: eFG% good &ge;50, mid 46&ndash;50, bad &lt;46. TOV% good &le;14, bad &gt;17. ORB% good &ge;28. FTr good &ge;0.27. ORtg good &ge;105. DRtg good &le;100.</p>
+    <p><b>Stat coloring</b>: eFG% good &ge;50, mid 46&ndash;50, bad &lt;46. TOV% good &le;14, bad &gt;17. ORB% good &ge;28. FTr good &ge;0.27. ORtg good &ge;105. DRtg good &le;100.</p>
   </details>
-  <div style="margin-top:18px">Single-file local dashboard &middot; No tracking &middot; Static HTML</div>
+  <div style="margin-top:18px">Single-file local dashboard &middot; No tracking &middot; No backend</div>
   <div class="src-list">
-    Data: <a href="https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/" target="_blank">ESPN public WNBA API</a> &middot;
+    Data: <a href="https://site.api.espn.com/apis/site/v2/sports/basketball/wnba/" target="_blank">ESPN site API</a> &middot;
     <a href="https://sports.core.api.espn.com/v2/sports/basketball/leagues/wnba/" target="_blank">ESPN core / DraftKings odds</a>
   </div>
 </footer>
-</body></html>
+
+<script>
+"use strict";
+
+// =========================================================================
+// Constants
+// =========================================================================
+const SITE_API = "https://site.api.espn.com/apis/site/v2/sports/basketball/wnba";
+const CORE_API = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/wnba";
+const TZ_AZ = "America/Phoenix";
+
+// Model
+// Calibrated 2026-06-22 from backtest of 59 games since June 1:
+//   - raw model under-predicted totals by 3.54 pts -> CALIB_TOTAL = 1.021
+//   - raw model under-favored home by 1.37 pts    -> HCA_POINTS raised 2.5 -> 4.0
+// After calibration: total mean bias = +0.02, spread bias = -0.62, winner acc = 78%.
+const HCA_POINTS = 4.0;
+const CALIB_TOTAL = 1.021;
+const ELO_START = 1500;
+const ELO_K = 28;
+const ELO_HCA = 100;
+const ELO_PER_POINT = 28;
+const STAR_INJURY_PTS = 3;
+const ROLE_INJURY_PTS = 1;
+const MAX_INJURY_PTS = 8;
+const B2B_REST_PENALTY = 1;
+const LONG_REST_BONUS = 0.5;
+const EDGE_SPREAD_FLAG = 2.0;
+const EDGE_TOTAL_FLAG = 4.0;
+
+const BOX_CACHE_KEY = "wnba_box_v2";  // localStorage key for per-game boxscore cache
+const ODDS_TTL_MS = 5 * 60 * 1000;    // odds re-fetched if older than 5 min
+const INJ_TTL_MS  = 5 * 60 * 1000;
+
+// =========================================================================
+// State
+// =========================================================================
+let state = {
+  date: null,                  // "YYYY-MM-DD"
+  schedule: [],                // events for the date
+  completed: [],               // completed games this season
+  teamStats: {},               // teamId -> {ortg, drtg, pace, efg_off, ...}
+  elo: {},                     // teamId -> Elo
+  seasonPlayers: {},           // teamId -> [{name, mpg, ppg, star}]
+  leagueAvgTotal: 162,
+  perGame: {},                 // eventId -> {odds, injuries, _fetchedAt}
+  loading: false,
+};
+
+// =========================================================================
+// Utilities
+// =========================================================================
+function azDateString(d = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ_AZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+function toEspnDate(iso) { return iso.replace(/-/g, ""); }
+function seasonOf(iso) { return parseInt(iso.slice(0, 4), 10); }
+function seasonStart(season) { return `${season}-05-01`; }
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function formatAzTime(isoUtc) {
+  if (!isoUtc) return "";
+  const d = new Date(isoUtc);
+  if (isNaN(d)) return "";
+  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: TZ_AZ }).format(d) + " MST";
+}
+function fmtSigned(v, dp=1) {
+  if (v == null || v === "" || isNaN(v)) return "—";
+  const n = Number(v); const s = n >= 0 ? "+" : "";
+  return s + n.toFixed(dp);
+}
+function fmtMl(v) {
+  if (v == null || v === "") return "—";
+  return v > 0 ? `+${v}` : `${v}`;
+}
+async function fetchJson(url, retries=2) {
+  let last;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const r = await fetch(url, { credentials: "omit" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } catch (e) { last = e; if (i < retries) await new Promise(r => setTimeout(r, 400 * (i+1))); }
+  }
+  throw last;
+}
+
+// =========================================================================
+// localStorage box cache
+// =========================================================================
+function loadBoxCache() {
+  try { return JSON.parse(localStorage.getItem(BOX_CACHE_KEY) || "{}"); }
+  catch { return {}; }
+}
+function saveBoxCache(cache) {
+  try { localStorage.setItem(BOX_CACHE_KEY, JSON.stringify(cache)); }
+  catch (e) { console.warn("box cache save failed", e); }
+}
+
+// =========================================================================
+// Data fetchers
+// =========================================================================
+async function fetchScoreboard(dateOrRange) {
+  return fetchJson(`${SITE_API}/scoreboard?dates=${dateOrRange}&limit=400`);
+}
+
+async function fetchSchedule(dateStr) {
+  const data = await fetchScoreboard(toEspnDate(dateStr));
+  const games = [];
+  for (const ev of (data.events || [])) {
+    const comp = ev.competitions[0];
+    const hm = comp.competitors.find(c => c.homeAway === "home");
+    const aw = comp.competitors.find(c => c.homeAway === "away");
+    games.push({
+      event_id: ev.id,
+      tip_iso: ev.date,
+      tip_az: formatAzTime(ev.date),
+      status: comp.status.type, // {name, completed, state, description, shortDetail}
+      home_id: Number(hm.team.id),
+      home_name: hm.team.displayName,
+      home_abbr: hm.team.abbreviation,
+      home_score: hm.score != null ? Number(hm.score) : null,
+      away_id: Number(aw.team.id),
+      away_name: aw.team.displayName,
+      away_abbr: aw.team.abbreviation,
+      away_score: aw.score != null ? Number(aw.score) : null,
+    });
+  }
+  return games;
+}
+
+async function fetchCompletedGames(fromIso, toIso) {
+  const range = `${toEspnDate(fromIso)}-${toEspnDate(toIso)}`;
+  const data = await fetchScoreboard(range);
+  const games = [];
+  for (const ev of (data.events || [])) {
+    const comp = ev.competitions[0];
+    if (!comp.status.type.completed) continue;
+    const hm = comp.competitors.find(c => c.homeAway === "home");
+    const aw = comp.competitors.find(c => c.homeAway === "away");
+    if (hm.score == null || aw.score == null) continue;
+    games.push({
+      event_id: ev.id,
+      date: ev.date,
+      home_id: Number(hm.team.id),
+      away_id: Number(aw.team.id),
+      home_pts: Number(hm.score),
+      away_pts: Number(aw.score),
+    });
+  }
+  games.sort((a, b) => a.date.localeCompare(b.date));
+  return games;
+}
+
+function parsePair(v) {
+  if (!v) return [0, 0];
+  const p = String(v).split("-");
+  return [parseInt(p[0], 10) || 0, parseInt(p[1], 10) || 0];
+}
+function getStatVal(stats, name) {
+  const s = stats.find(x => x.name === name);
+  return s ? s.displayValue : null;
+}
+function safeInt(v) {
+  if (v == null) return 0;
+  const n = parseInt(String(v), 10);
+  return isNaN(n) ? 0 : n;
+}
+async function fetchSummary(eventId) {
+  return fetchJson(`${SITE_API}/summary?event=${eventId}`);
+}
+function extractBoxFromSummary(sum) {
+  const out = { teams: {}, players: {} };
+  for (const t of (sum.boxscore?.teams || [])) {
+    const tid = String(t.team.id);
+    const st = t.statistics || [];
+    const fg = parsePair(getStatVal(st, "fieldGoalsMade-fieldGoalsAttempted"));
+    const tp = parsePair(getStatVal(st, "threePointFieldGoalsMade-threePointFieldGoalsAttempted"));
+    const ft = parsePair(getStatVal(st, "freeThrowsMade-freeThrowsAttempted"));
+    out.teams[tid] = {
+      fgm: fg[0], fga: fg[1], tpm: tp[0], tpa: tp[1],
+      ftm: ft[0], fta: ft[1],
+      orb: safeInt(getStatVal(st, "offensiveRebounds")),
+      drb: safeInt(getStatVal(st, "defensiveRebounds")),
+      tov: safeInt(getStatVal(st, "totalTurnovers")),
+    };
+  }
+  for (const pt of (sum.boxscore?.players || [])) {
+    const tid = String(pt.team.id);
+    out.players[tid] = {};
+    const blk = (pt.statistics || [])[0];
+    if (!blk || !blk.athletes) continue;
+    const iMin = blk.keys.indexOf("minutes");
+    const iPts = blk.keys.indexOf("points");
+    for (const a of blk.athletes) {
+      const aid = String(a.athlete.id);
+      const vals = a.stats;
+      if (!vals || !vals.length) continue;
+      out.players[tid][aid] = {
+        name: a.athlete.displayName,
+        min: safeInt(iMin >= 0 ? vals[iMin] : 0),
+        pts: safeInt(iPts >= 0 ? vals[iPts] : 0),
+      };
+    }
+  }
+  return out;
+}
+
+async function fetchOdds(eventId) {
+  try {
+    const data = await fetchJson(`${CORE_API}/events/${eventId}/competitions/${eventId}/odds`);
+    const dk = (data.items || []).find(x => x.provider?.id === "100");
+    if (!dk) return null;
+    return {
+      spread: Number(dk.spread),                 // home perspective (neg = home favored)
+      total: Number(dk.overUnder),
+      home_ml: dk.homeTeamOdds?.moneyLine ?? null,
+      away_ml: dk.awayTeamOdds?.moneyLine ?? null,
+    };
+  } catch { return null; }
+}
+
+function extractInjuriesFromSummary(sum) {
+  const out = {};
+  for (const t of (sum.injuries || [])) {
+    const tid = Number(t.team.id);
+    out[tid] = (t.injuries || [])
+      .filter(i => i.status === "Out" || i.status === "Doubtful")
+      .map(i => i.athlete.displayName);
+  }
+  return out;
+}
+
+// =========================================================================
+// Aggregation
+// =========================================================================
+function aggregateTeamStats(games, boxCache) {
+  const agg = {};
+  function init(tid) {
+    if (!agg[tid]) agg[tid] = {
+      games:0, pts_for:0, pts_against:0,
+      fgm:0, fga:0, tpm:0, tpa:0, ftm:0, fta:0, orb:0, drb:0, tov:0,
+      opp_fgm:0, opp_fga:0, opp_tpm:0, opp_tpa:0, opp_ftm:0, opp_fta:0,
+      opp_orb:0, opp_drb:0, opp_tov:0,
+      last_game_date: null,
+    };
+  }
+  for (const g of games) {
+    const box = boxCache[g.event_id];
+    if (!box) continue;
+    const h = box.teams?.[String(g.home_id)];
+    const a = box.teams?.[String(g.away_id)];
+    if (!h || !a) continue;
+    init(g.home_id); init(g.away_id);
+    const H = agg[g.home_id], A = agg[g.away_id];
+    // home
+    H.games++; H.pts_for += g.home_pts; H.pts_against += g.away_pts;
+    H.fgm += h.fgm; H.fga += h.fga; H.tpm += h.tpm; H.tpa += h.tpa;
+    H.ftm += h.ftm; H.fta += h.fta; H.orb += h.orb; H.drb += h.drb; H.tov += h.tov;
+    H.opp_fgm += a.fgm; H.opp_fga += a.fga; H.opp_tpm += a.tpm; H.opp_tpa += a.tpa;
+    H.opp_ftm += a.ftm; H.opp_fta += a.fta; H.opp_orb += a.orb; H.opp_drb += a.drb; H.opp_tov += a.tov;
+    if (!H.last_game_date || g.date > H.last_game_date) H.last_game_date = g.date;
+    // away
+    A.games++; A.pts_for += g.away_pts; A.pts_against += g.home_pts;
+    A.fgm += a.fgm; A.fga += a.fga; A.tpm += a.tpm; A.tpa += a.tpa;
+    A.ftm += a.ftm; A.fta += a.fta; A.orb += a.orb; A.drb += a.drb; A.tov += a.tov;
+    A.opp_fgm += h.fgm; A.opp_fga += h.fga; A.opp_tpm += h.tpm; A.opp_tpa += h.tpa;
+    A.opp_ftm += h.ftm; A.opp_fta += h.fta; A.opp_orb += h.orb; A.opp_drb += h.drb; A.opp_tov += h.tov;
+    if (!A.last_game_date || g.date > A.last_game_date) A.last_game_date = g.date;
+  }
+  const out = {};
+  for (const tid of Object.keys(agg)) {
+    const r = agg[tid];
+    if (!r.games) continue;
+    const poss     = r.fga - r.orb + r.tov + 0.44 * r.fta;
+    const opp_poss = r.opp_fga - r.opp_orb + r.opp_tov + 0.44 * r.opp_fta;
+    const pace = poss / r.games;
+    const ortg = poss > 0 ? 100 * r.pts_for / poss : 0;
+    const drtg = opp_poss > 0 ? 100 * r.pts_against / opp_poss : 0;
+    const efg_off = r.fga > 0 ? (r.fgm + 0.5*r.tpm) / r.fga : 0;
+    const tov_off = (r.fga + 0.44*r.fta + r.tov) > 0 ? r.tov / (r.fga + 0.44*r.fta + r.tov) : 0;
+    const orb_off = (r.orb + r.opp_drb) > 0 ? r.orb / (r.orb + r.opp_drb) : 0;
+    const ftr_off = r.fga > 0 ? r.fta / r.fga : 0;
+    out[tid] = {
+      games: r.games, ppg: r.pts_for / r.games, opp_ppg: r.pts_against / r.games,
+      pace, ortg, drtg, netrtg: ortg - drtg,
+      efg_off, tov_off, orb_off, ftr_off,
+      last_game_date: r.last_game_date,
+    };
+  }
+  return out;
+}
+
+function buildPlayerSeason(games, boxCache) {
+  const agg = {}; // "tid|aid" -> {name, team_id, games, min_total, pts_total}
+  for (const g of games) {
+    const box = boxCache[g.event_id];
+    if (!box || !box.players) continue;
+    for (const tidStr of Object.keys(box.players)) {
+      const tidInt = Number(tidStr);
+      const teamPlayers = box.players[tidStr];
+      for (const aid of Object.keys(teamPlayers)) {
+        const rec = teamPlayers[aid];
+        if (!rec) continue;
+        const k = `${tidInt}|${aid}`;
+        if (!agg[k]) agg[k] = { name: rec.name, team_id: tidInt, games: 0, min_total: 0, pts_total: 0 };
+        agg[k].games++;
+        agg[k].min_total += rec.min;
+        agg[k].pts_total += rec.pts;
+      }
+    }
+  }
+  const byTeam = {};
+  for (const k of Object.keys(agg)) {
+    const r = agg[k];
+    if (!r.games) continue;
+    const mpg = r.min_total / r.games;
+    const ppg = r.pts_total / r.games;
+    const star = mpg >= 25 || ppg >= 14;
+    if (!byTeam[r.team_id]) byTeam[r.team_id] = [];
+    byTeam[r.team_id].push({ name: r.name, games: r.games, mpg, ppg, star });
+  }
+  return byTeam;
+}
+
+// =========================================================================
+// Elo
+// =========================================================================
+function eloWinProb(h, a) { return 1 / (1 + Math.pow(10, -((h + ELO_HCA) - a) / 400)); }
+function movMult(margin, eloDiff) {
+  const mov = Math.abs(margin);
+  const winDiff = margin > 0 ? eloDiff : -eloDiff;
+  return Math.log(Math.max(mov, 1) + 1) * (2.2 / (winDiff * 0.001 + 2.2));
+}
+function buildElo(games) {
+  const elo = {};
+  for (const g of games) {
+    if (elo[g.home_id] == null) elo[g.home_id] = ELO_START;
+    if (elo[g.away_id] == null) elo[g.away_id] = ELO_START;
+    const eh = elo[g.home_id], ea = elo[g.away_id];
+    const pH = eloWinProb(eh, ea);
+    const margin = g.home_pts - g.away_pts;
+    const result = margin > 0 ? 1 : 0;
+    const diff = (eh + ELO_HCA) - ea;
+    const mult = movMult(margin, diff);
+    const shift = ELO_K * mult * (result - pH);
+    elo[g.home_id] = eh + shift;
+    elo[g.away_id] = ea - shift;
+  }
+  return elo;
+}
+
+// =========================================================================
+// Predictions / adjustments
+// =========================================================================
+function predictPower(h, a) {
+  if (!h || !a) return null;
+  const pace = (h.pace + a.pace) / 2;
+  const homePts = pace * (h.ortg + a.drtg) / 200 + HCA_POINTS / 2;
+  const awayPts = pace * (a.ortg + h.drtg) / 200 - HCA_POINTS / 2;
+  return { home_pts: homePts, away_pts: awayPts, spread: homePts - awayPts, total: homePts + awayPts };
+}
+function predictElo(eh, ea, lgTotal) {
+  const diff = (eh + ELO_HCA) - ea;
+  return { spread: diff / ELO_PER_POINT, win_p: 1 / (1 + Math.pow(10, -diff / 400)), total: lgTotal };
+}
+function classifyInjury(name, teamPlayers) {
+  if (!teamPlayers) return { tag: "unk", pts: (STAR_INJURY_PTS + ROLE_INJURY_PTS) / 2 };
+  const p = teamPlayers.find(x => x.name === name);
+  if (!p) return { tag: "unk", pts: (STAR_INJURY_PTS + ROLE_INJURY_PTS) / 2 };
+  if (p.star) return { tag: "STAR", pts: STAR_INJURY_PTS };
+  if (p.mpg >= 15) return { tag: "rot", pts: (STAR_INJURY_PTS + ROLE_INJURY_PTS) / 2 };
+  return { tag: "", pts: ROLE_INJURY_PTS };
+}
+function computeInjuryAdjust(outNames, teamPlayers) {
+  if (!outNames?.length) return { points: 0, labeled: [] };
+  let pts = 0;
+  const labeled = [];
+  for (const name of outNames) {
+    const c = classifyInjury(name, teamPlayers);
+    pts += c.pts;
+    labeled.push(c.tag ? `${name} (${c.tag})` : name);
+  }
+  return { points: Math.min(pts, MAX_INJURY_PTS), labeled };
+}
+function computeRestAdjust(lastGameDate, gameDateIso) {
+  if (!lastGameDate) return 0;
+  const last = new Date(lastGameDate.slice(0,10)).getTime();
+  const today = new Date(gameDateIso.slice(0,10)).getTime();
+  const days = Math.round((today - last) / (24*3600*1000));
+  if (days <= 1) return -B2B_REST_PENALTY;
+  if (days >= 3) return LONG_REST_BONUS;
+  return 0;
+}
+
+function predictGame(g, ctx) {
+  const h = ctx.teamStats[g.home_id];
+  const a = ctx.teamStats[g.away_id];
+  const hElo = ctx.elo[g.home_id];
+  const aElo = ctx.elo[g.away_id];
+  const pwr = predictPower(h, a);
+  const eloP = (hElo != null && aElo != null) ? predictElo(hElo, aElo, ctx.leagueAvgTotal) : null;
+
+  // Injuries from per-game data
+  const pg = ctx.perGame[g.event_id] || {};
+  const homeOut = pg.injuries?.[g.home_id] || [];
+  const awayOut = pg.injuries?.[g.away_id] || [];
+  const homePlayers = ctx.seasonPlayers[g.home_id];
+  const awayPlayers = ctx.seasonPlayers[g.away_id];
+  const homeInj = computeInjuryAdjust(homeOut, homePlayers);
+  const awayInj = computeInjuryAdjust(awayOut, awayPlayers);
+  const homeRest = h ? computeRestAdjust(h.last_game_date, g.tip_iso) : 0;
+  const awayRest = a ? computeRestAdjust(a.last_game_date, g.tip_iso) : 0;
+
+  const homeAdj = -homeInj.points + homeRest;
+  const awayAdj = -awayInj.points + awayRest;
+  const adjSpread = homeAdj - awayAdj;
+  const adjTotal  = homeAdj + awayAdj;
+
+  const spreads = [], totals = [], wps = [];
+  if (pwr) {
+    spreads.push(pwr.spread + adjSpread);
+    totals.push(pwr.total + adjTotal);
+    wps.push(1 / (1 + Math.pow(10, -((pwr.spread + adjSpread) * ELO_PER_POINT) / 400)));
+  }
+  if (eloP) {
+    spreads.push(eloP.spread + adjSpread);
+    totals.push(eloP.total + adjTotal);
+    wps.push(1 / (1 + Math.pow(10, -((eloP.spread + adjSpread) * ELO_PER_POINT) / 400)));
+  }
+
+  let spread, total, pHome, winner = "n/a";
+  let homeScore = null, awayScore = null;
+  if (spreads.length) {
+    spread = spreads.reduce((x,y)=>x+y,0) / spreads.length;
+    total  = (totals.reduce((x,y)=>x+y,0) / totals.length) * CALIB_TOTAL;
+    pHome  = wps.reduce((x,y)=>x+y,0) / wps.length;
+    winner = spread > 0 ? g.home_name : g.away_name;
+    homeScore = total/2 + spread/2;
+    awayScore = total/2 - spread/2;
+  }
+
+  // Edges vs DK
+  const dk = pg.odds || null;
+  let spreadEdge = null, totalEdge = null, sidePlay = "", totalPlay = "";
+  if (dk && spread != null) {
+    const modelHomeFavor = spread;
+    const marketHomeFavor = -dk.spread;
+    spreadEdge = modelHomeFavor - marketHomeFavor;
+    if (Math.abs(spreadEdge) >= EDGE_SPREAD_FLAG) {
+      sidePlay = spreadEdge > 0 ? `${g.home_abbr} ${dk.spread}` : `${g.away_abbr} +${Math.abs(dk.spread)}`;
+    }
+  }
+  if (dk && total != null) {
+    totalEdge = total - dk.total;
+    if (Math.abs(totalEdge) >= EDGE_TOTAL_FLAG) {
+      totalPlay = totalEdge > 0 ? `OVER ${dk.total}` : `UNDER ${dk.total}`;
+    }
+  }
+
+  return {
+    spread, total, pHome, winner, homeScore, awayScore,
+    dk, spreadEdge, totalEdge, sidePlay, totalPlay,
+    homeInj, awayInj, homeRest, awayRest,
+    h, a, hElo, aElo,
+  };
+}
+
+// =========================================================================
+// Concurrent boxscore loader
+// =========================================================================
+async function fillBoxCache(eventIds, boxCache, onProgress) {
+  const missing = eventIds.filter(id => !boxCache[id]);
+  if (!missing.length) return { added: 0, total: eventIds.length };
+  const CONCURRENCY = 6;
+  let done = 0, added = 0;
+  let idx = 0;
+  async function worker() {
+    while (idx < missing.length) {
+      const myIdx = idx++;
+      const id = missing[myIdx];
+      try {
+        const sum = await fetchSummary(id);
+        boxCache[id] = extractBoxFromSummary(sum);
+        added++;
+      } catch (e) { console.warn("box fetch failed", id, e); }
+      done++;
+      if (done % 5 === 0 || done === missing.length) onProgress?.(done, missing.length);
+    }
+  }
+  await Promise.all(Array.from({length: CONCURRENCY}, worker));
+  saveBoxCache(boxCache);
+  return { added, total: eventIds.length };
+}
+
+// =========================================================================
+// Per-game live data (odds + injuries) for tonight's slate
+// =========================================================================
+async function refreshPerGame(events, perGame, force=false) {
+  const now = Date.now();
+  await Promise.all(events.map(async (ev) => {
+    const cur = perGame[ev.event_id] || {};
+    const needOdds = force || !cur.odds || (now - (cur._fetchedAt || 0) > ODDS_TTL_MS);
+    const needInj  = force || !cur.injuries || (now - (cur._injFetchedAt || 0) > INJ_TTL_MS);
+    const ops = [];
+    if (needOdds) ops.push(fetchOdds(ev.event_id).then(o => cur.odds = o));
+    if (needInj) ops.push(fetchSummary(ev.event_id).then(s => {
+      cur.injuries = extractInjuriesFromSummary(s);
+      cur._injFetchedAt = now;
+    }).catch(() => {}));
+    if (ops.length) {
+      await Promise.all(ops);
+      cur._fetchedAt = now;
+      perGame[ev.event_id] = cur;
+    }
+  }));
+}
+
+// =========================================================================
+// Rendering
+// =========================================================================
+function fourFactorClass(metric, v) {
+  if (v == null || isNaN(v)) return "na";
+  v = Number(v);
+  switch (metric) {
+    case "efg":  return v >= 50  ? "good" : v >= 46  ? "mid" : "bad";
+    case "tov":  return v <= 14  ? "good" : v <= 17  ? "mid" : "bad";
+    case "orb":  return v >= 28  ? "good" : v >= 23  ? "mid" : "bad";
+    case "ftr":  return v >= 0.27? "good" : v >= 0.22? "mid" : "bad";
+    case "ortg": return v >= 105 ? "good" : v >= 100 ? "mid" : "bad";
+    case "drtg": return v <= 100 ? "good" : v <= 105 ? "mid" : "bad";
+    default: return "";
+  }
+}
+function statChip(label, value, cls="") {
+  if (value == null || value === "" || (typeof value === "number" && isNaN(value))) {
+    return `<span class="stat na"><span class="lbl">${escapeHtml(label)}</span>—</span>`;
+  }
+  return `<span class="stat ${cls}"><span class="lbl">${escapeHtml(label)}</span>${escapeHtml(value)}</span>`;
+}
+
+function renderCard(g, p) {
+  const awayAbbr = escapeHtml(g.away_abbr || "");
+  const homeAbbr = escapeHtml(g.home_abbr || "");
+  const awayName = escapeHtml(g.away_name || "");
+  const homeName = escapeHtml(g.home_name || "");
+  const awayLogo = `https://a.espncdn.com/i/teamlogos/wnba/500/${(g.away_abbr || "").toLowerCase()}.png`;
+  const homeLogo = `https://a.espncdn.com/i/teamlogos/wnba/500/${(g.home_abbr || "").toLowerCase()}.png`;
+
+  // Status pill
+  const st = g.status || {};
+  let statusPill = "";
+  let cardCls = "";
+  if (st.completed) { statusPill = `<span class="pill final-pill">FINAL ${g.away_score}–${g.home_score}</span>`; cardCls = "final"; }
+  else if (st.state === "in") { statusPill = `<span class="pill live">LIVE ${escapeHtml(st.shortDetail || "")}</span>`; cardCls = "live"; }
+
+  // Head: time + DK + ML
+  const dk = p.dk;
+  const dkSpreadHome = dk ? fmtSigned(dk.spread, 1) : "—";
+  const dkSpreadAway = dk ? fmtSigned(-dk.spread, 1) : "—";
+  const dkPill = dk ? `DK ${awayAbbr} ${dkSpreadAway} · O/U ${dk.total}` : "DK —";
+  const mlPill = dk ? `ML ${fmtMl(dk.away_ml)} / ${fmtMl(dk.home_ml)}` : "";
+
+  // Win bar
+  const homePct = p.pHome != null ? Math.round(p.pHome * 100) : 50;
+  const awayPct = 100 - homePct;
+  const homeFav = p.spread != null && p.spread > 0;
+
+  // Spread strings
+  const sHome = p.spread != null ? fmtSigned(p.spread, 1) : "—";
+  const sAway = p.spread != null ? fmtSigned(-p.spread, 1) : "—";
+
+  // Rest tags
+  function restTag(adj) {
+    if (adj > 0) return `<span class="pill rest-good">+rest</span>`;
+    if (adj < 0) return `<span class="pill rest-bad">B2B</span>`;
+    return "";
+  }
+  const awayRestTag = restTag(p.awayRest);
+  const homeRestTag = restTag(p.homeRest);
+
+  // Injuries
+  function injBlock(out, inj) {
+    if (!out || !out.points) return `<div class="inj-row inj-clean">No notable injuries</div>`;
+    const list = inj.labeled.join(" · ");
+    return `<div class="inj-row"><span class="pill inj-pill">${out.labeled.length} OUT −${out.points.toFixed(1)}p</span> <span class="inj-list">${escapeHtml(list)}</span></div>`;
+  }
+  const awayInjHtml = injBlock(p.awayInj, p.awayInj);
+  const homeInjHtml = injBlock(p.homeInj, p.homeInj);
+
+  // Stat chips
+  const af = (k,v) => fourFactorClass(k, v);
+  const fmt1 = v => v == null ? "" : v.toFixed(1);
+  const fmt2 = v => v == null ? "" : v.toFixed(2);
+
+  // Edges
+  const sideCls = p.sidePlay ? "edge-play" : "";
+  const totCls  = p.totalPlay ? "edge-play" : "";
+  const sideBadge = p.sidePlay ? `<div class="play-badge">PLAY ${escapeHtml(p.sidePlay)}</div>` : "";
+  const totBadge  = p.totalPlay ? `<div class="play-badge">PLAY ${escapeHtml(p.totalPlay)}</div>` : "";
+  const spreadEdgeStr = p.spreadEdge != null ? fmtSigned(p.spreadEdge, 1) : "";
+  const totalEdgeStr  = p.totalEdge != null ? fmtSigned(p.totalEdge, 1) : "";
+
+  const pickStr = (p.winner && p.winner !== "n/a") ? `Pick: <b>${escapeHtml(p.winner)}</b>` : `<span class="muted">No pick</span>`;
+
+  return `
+<article class="card ${cardCls}">
+  <div class="card-head">
+    <span class="time">${escapeHtml(g.tip_az)}</span>
+    ${statusPill}
+    <span class="grow"></span>
+    <span class="pill dk-pill">${escapeHtml(dkPill)}</span>
+    ${mlPill ? `<span class="pill ml-pill">${escapeHtml(mlPill)}</span>` : ""}
+  </div>
+
+  <div class="team-row">
+    <div class="logo"><img src="${awayLogo}" alt="${awayAbbr}" onerror="this.style.display='none'"></div>
+    <div class="team-block">
+      <div class="team-line"><span class="team-name">${awayName}</span> ${awayRestTag}</div>
+      <div class="stats-row">
+        ${statChip("ORtg", fmt1(p.a?.ortg), af("ortg", p.a?.ortg))}
+        ${statChip("DRtg", fmt1(p.a?.drtg), af("drtg", p.a?.drtg))}
+        ${statChip("Pace", fmt1(p.a?.pace), "")}
+      </div>
+      ${awayInjHtml}
+    </div>
+  </div>
+
+  <div class="team-row">
+    <div class="logo"><img src="${homeLogo}" alt="${homeAbbr}" onerror="this.style.display='none'"></div>
+    <div class="team-block">
+      <div class="team-line"><span class="team-name">${homeName}</span> <span class="pill home-pill">HOME</span> ${homeRestTag}</div>
+      <div class="stats-row">
+        ${statChip("ORtg", fmt1(p.h?.ortg), af("ortg", p.h?.ortg))}
+        ${statChip("DRtg", fmt1(p.h?.drtg), af("drtg", p.h?.drtg))}
+        ${statChip("Pace", fmt1(p.h?.pace), "")}
+      </div>
+      ${homeInjHtml}
+    </div>
+  </div>
+
+  <div class="pred">
+    <div class="winbar">
+      <div class="winbar-away ${!homeFav ? "fav" : ""}" style="width:${awayPct}%">${awayAbbr} ${awayPct}%</div>
+      <div class="winbar-home ${homeFav ? "fav" : ""}" style="width:${homePct}%">${homePct}% ${homeAbbr}</div>
+    </div>
+    <div class="pred-line">
+      <span>Proj: <b>${awayAbbr} ${p.awayScore != null ? p.awayScore.toFixed(1) : "—"}</b> — <b>${p.homeScore != null ? p.homeScore.toFixed(1) : "—"} ${homeAbbr}</b></span>
+      <span>Total <b>${p.total != null ? p.total.toFixed(1) : "—"}</b></span>
+      <span class="grow"></span>
+      <span class="muted">${pickStr}</span>
+    </div>
+  </div>
+
+  <div class="edges">
+    <div class="edge-cell ${sideCls}">
+      <div class="edge-label">Spread</div>
+      <div class="edge-row">Model: <b>${awayAbbr} ${sAway}</b> / <b>${homeAbbr} ${sHome}</b></div>
+      <div class="edge-row muted">DK: ${awayAbbr} ${dkSpreadAway} / ${homeAbbr} ${dkSpreadHome} <span class="edge-num">${spreadEdgeStr ? `(${spreadEdgeStr})` : ""}</span></div>
+      ${sideBadge}
+    </div>
+    <div class="edge-cell ${totCls}">
+      <div class="edge-label">Total</div>
+      <div class="edge-row">Model: <b>${p.total != null ? p.total.toFixed(1) : "—"}</b></div>
+      <div class="edge-row muted">DK: ${dk ? dk.total : "—"} <span class="edge-num">${totalEdgeStr ? `(${totalEdgeStr})` : ""}</span></div>
+      ${totBadge}
+    </div>
+  </div>
+
+  <details class="card-details">
+    <summary>Four factors &amp; Elo</summary>
+    <div class="details-body">
+      <div class="ff-header">${awayAbbr} offense</div>
+      <div class="stats-row">
+        ${statChip("eFG%", p.a ? (p.a.efg_off*100).toFixed(1) : "", af("efg", p.a ? p.a.efg_off*100 : null))}
+        ${statChip("TOV%", p.a ? (p.a.tov_off*100).toFixed(1) : "", af("tov", p.a ? p.a.tov_off*100 : null))}
+        ${statChip("ORB%", p.a ? (p.a.orb_off*100).toFixed(1) : "", af("orb", p.a ? p.a.orb_off*100 : null))}
+        ${statChip("FTr",  p.a ? p.a.ftr_off.toFixed(2) : "",     af("ftr", p.a?.ftr_off))}
+      </div>
+      <div class="ff-header">${homeAbbr} offense</div>
+      <div class="stats-row">
+        ${statChip("eFG%", p.h ? (p.h.efg_off*100).toFixed(1) : "", af("efg", p.h ? p.h.efg_off*100 : null))}
+        ${statChip("TOV%", p.h ? (p.h.tov_off*100).toFixed(1) : "", af("tov", p.h ? p.h.tov_off*100 : null))}
+        ${statChip("ORB%", p.h ? (p.h.orb_off*100).toFixed(1) : "", af("orb", p.h ? p.h.orb_off*100 : null))}
+        ${statChip("FTr",  p.h ? p.h.ftr_off.toFixed(2) : "",     af("ftr", p.h?.ftr_off))}
+      </div>
+      <div class="ff-header">Elo</div>
+      <div class="stats-row">
+        ${statChip(awayAbbr, p.aElo != null ? p.aElo.toFixed(0) : "")}
+        ${statChip(homeAbbr, p.hElo != null ? p.hElo.toFixed(0) : "")}
+      </div>
+    </div>
+  </details>
+</article>`;
+}
+
+function renderAll() {
+  const grid = document.getElementById("grid");
+  const ctx = {
+    teamStats: state.teamStats, elo: state.elo, seasonPlayers: state.seasonPlayers,
+    leagueAvgTotal: state.leagueAvgTotal, perGame: state.perGame,
+  };
+  if (!state.schedule.length) {
+    grid.innerHTML = "";
+    document.getElementById("status").innerHTML = `<div class="empty">No games scheduled for ${state.date}.</div>`;
+    return;
+  }
+  const html = state.schedule.map(g => {
+    const p = predictGame(g, ctx);
+    return renderCard(g, p);
+  }).join("\n");
+  document.getElementById("status").innerHTML = "";
+  grid.innerHTML = html;
+}
+
+// =========================================================================
+// Main load
+// =========================================================================
+function setStatus(text, isErr=false) {
+  const el = document.getElementById("status");
+  el.className = isErr ? "status err" : "status";
+  el.innerHTML = isErr ? text : `<div class="spinner"></div><div>${text}</div>`;
+}
+function setProgress(text) {
+  let p = document.querySelector(".status .progress");
+  if (!p) {
+    p = document.createElement("div");
+    p.className = "progress";
+    document.getElementById("status").appendChild(p);
+  }
+  p.textContent = text;
+}
+
+async function loadDate(dateStr) {
+  state.date = dateStr;
+  document.getElementById("dateLabel").textContent = dateStr;
+  document.getElementById("datePicker").value = dateStr;
+  document.getElementById("grid").innerHTML = "";
+  setStatus("Fetching schedule…");
+  try {
+    state.schedule = await fetchSchedule(dateStr);
+  } catch (e) {
+    setStatus(`Failed to fetch schedule: ${escapeHtml(e.message)}`, true);
+    return;
+  }
+  if (!state.schedule.length) {
+    setStatus(`No games scheduled for ${dateStr}.`);
+    return;
+  }
+
+  setStatus(`Found ${state.schedule.length} game(s). Loading season history…`);
+  const season = seasonOf(dateStr);
+  const fromIso = seasonStart(season);
+  try {
+    state.completed = await fetchCompletedGames(fromIso, dateStr);
+  } catch (e) {
+    setStatus(`Failed to load season games: ${escapeHtml(e.message)}`, true);
+    return;
+  }
+
+  // Box score cache
+  const boxCache = loadBoxCache();
+  const eventIds = state.completed.map(g => g.event_id);
+  const missing = eventIds.filter(id => !boxCache[id]).length;
+  setStatus(`Loading box scores (0/${missing})…`);
+  await fillBoxCache(eventIds, boxCache, (done, total) => setProgress(`Box scores ${done}/${total}`));
+
+  // Derived
+  state.teamStats = aggregateTeamStats(state.completed, boxCache);
+  state.elo = buildElo(state.completed);
+  state.seasonPlayers = buildPlayerSeason(state.completed, boxCache);
+  state.leagueAvgTotal = state.completed.length
+    ? state.completed.reduce((s, g) => s + g.home_pts + g.away_pts, 0) / state.completed.length
+    : 162;
+
+  // Today's odds + injuries
+  setStatus("Loading DraftKings lines and injuries…");
+  await refreshPerGame(state.schedule, state.perGame, true);
+
+  document.getElementById("updatedAt").textContent = `Updated ${new Date().toLocaleTimeString()} · ${state.completed.length} completed games this season`;
+  renderAll();
+}
+
+async function refresh() {
+  if (!state.date) return;
+  // Refresh schedule (status may have changed), odds, injuries.
+  const btn = document.getElementById("refreshBtn");
+  btn.disabled = true;
+  try {
+    state.schedule = await fetchSchedule(state.date);
+    // If completed games changed (new finals), append/update box cache as well.
+    const season = seasonOf(state.date);
+    state.completed = await fetchCompletedGames(seasonStart(season), state.date);
+    const boxCache = loadBoxCache();
+    await fillBoxCache(state.completed.map(g => g.event_id), boxCache, () => {});
+    state.teamStats = aggregateTeamStats(state.completed, boxCache);
+    state.elo = buildElo(state.completed);
+    state.seasonPlayers = buildPlayerSeason(state.completed, boxCache);
+    await refreshPerGame(state.schedule, state.perGame, true);
+    document.getElementById("updatedAt").textContent = `Updated ${new Date().toLocaleTimeString()} · ${state.completed.length} completed games this season`;
+    renderAll();
+  } catch (e) {
+    setStatus(`Refresh failed: ${escapeHtml(e.message)}`, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// =========================================================================
+// Wiring
+// =========================================================================
+document.getElementById("datePicker").addEventListener("change", (e) => loadDate(e.target.value));
+document.getElementById("prevDay").addEventListener("click", () => {
+  const d = new Date(state.date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1);
+  loadDate(d.toISOString().slice(0, 10));
+});
+document.getElementById("nextDay").addEventListener("click", () => {
+  const d = new Date(state.date + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1);
+  loadDate(d.toISOString().slice(0, 10));
+});
+document.getElementById("todayBtn").addEventListener("click", () => loadDate(azDateString()));
+document.getElementById("refreshBtn").addEventListener("click", refresh);
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  if (!state.schedule.length) return;
+  const ctx = { teamStats: state.teamStats, elo: state.elo, seasonPlayers: state.seasonPlayers, leagueAvgTotal: state.leagueAvgTotal, perGame: state.perGame };
+  const headers = ["tip","matchup","pick","proj_away","proj_home","proj_spread","proj_total","home_win_prob","dk_spread","dk_total","dk_home_ml","dk_away_ml","spread_edge","total_edge","side_play","total_play","home_inj_pts","away_inj_pts"];
+  const rows = state.schedule.map(g => {
+    const p = predictGame(g, ctx);
+    return [
+      g.tip_az, `${g.away_abbr} @ ${g.home_abbr}`, p.winner || "",
+      p.awayScore?.toFixed(1) ?? "", p.homeScore?.toFixed(1) ?? "",
+      p.spread?.toFixed(1) ?? "", p.total?.toFixed(1) ?? "",
+      p.pHome?.toFixed(3) ?? "",
+      p.dk?.spread ?? "", p.dk?.total ?? "",
+      p.dk?.home_ml ?? "", p.dk?.away_ml ?? "",
+      p.spreadEdge?.toFixed(1) ?? "", p.totalEdge?.toFixed(1) ?? "",
+      p.sidePlay || "", p.totalPlay || "",
+      p.homeInj.points.toFixed(1), p.awayInj.points.toFixed(1),
+    ];
+  });
+  const csv = [headers, ...rows].map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `wnba_tonight_${state.date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+// Honor ?d=YYYY-MM-DD if present, else today.
+(function init() {
+  const params = new URLSearchParams(location.search);
+  const d = params.get("d");
+  const initial = (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) ? d : azDateString();
+  loadDate(initial);
+})();
+</script>
+</body>
+</html>
