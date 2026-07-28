@@ -212,7 +212,7 @@
     <p style="margin-top:10px">A blend of two heuristic models &mdash; neither is trained on outcomes, so treat the numbers as defensible <em>starting points</em>, not verdicts.</p>
     <p style="margin-top:10px"><b>Power rating</b> (per-possession): <code>POSS = FGA - ORB + TOV + 0.44&middot;FTA</code>, <code>ORtg = 100&middot;PTS/POSS</code>, <code>DRtg</code> symmetric, <code>Pace</code> = POSS/game. Expected points: <code>pace_avg &middot; (ORtg_off + DRtg_def)/200</code> per team, plus &plusmn;HCA/2 (HCA = 4.0 pts).</p>
     <p><b>538-style Elo</b>: start 1500, K=28, HCA=100 Elo, MOV multiplier <code>ln(|margin|+1) &middot; 2.2/(winnerEloDiff&middot;0.001 + 2.2)</code>, 28 Elo &asymp; 1 point.</p>
-    <p><b>Calibration</b>: total multiplied by <code>1.021</code> (backtest of 59 games since 2026-06-01: raw model was under-predicting totals by 3.5 pts). After calibration: total mean bias +0.02, spread bias &minus;0.6, winner accuracy 78%.</p>
+    <p><b>Calibration</b>: total multiplied by <code>1.030</code>. Re-tuned 2026-07-28 on 140 games since June 1. Post All-Star break scoring jumped to ~189 pts/game (vs ~174 pre-break, N=10 post-break) — the bump partially adapts without overshooting when pre-break scoring returns. Full-sample post-cal bias +1.1 pts total, +0.7 pts spread, winner accuracy 70.7%.</p>
     <p><b>Adjustments</b>:</p>
     <ul>
       <li><b>Injuries</b>: each OUT/Doubtful player. STAR (MPG&ge;25 or PPG&ge;14) &minus;3 pts; rotation (MPG&ge;15) &minus;2; role &minus;1; unknown (no season data) &minus;2. Capped at 8/team.</li>
@@ -239,12 +239,14 @@ const CORE_API = "https://sports.core.api.espn.com/v2/sports/basketball/leagues/
 const TZ_AZ = "America/Phoenix";
 
 // Model
-// Calibrated 2026-06-22 from backtest of 59 games since June 1:
-//   - raw model under-predicted totals by 3.54 pts -> CALIB_TOTAL = 1.021
-//   - raw model under-favored home by 1.37 pts    -> HCA_POINTS raised 2.5 -> 4.0
-// After calibration: total mean bias = +0.02, spread bias = -0.62, winner acc = 78%.
+// Calibrated 2026-07-28 from backtest of 140 games since June 1 (post All-Star break):
+//   - Pre-break avg total ~174; post-break jumped to ~189 (+15 pts, N=10 post-break).
+//   - CALIB_TOTAL 1.021 -> 1.030 to partially adapt (moderate to avoid overshoot when
+//     pre-break scoring normalizes). Full-sample post-cal bias +1.06 pts.
+//   - HCA_POINTS kept at 4.0; spread bias +0.70 across full sample, within noise.
+// Previous calibration (2026-06-22): CALIB_TOTAL=1.021, HCA 2.5->4.0.
 const HCA_POINTS = 4.0;
-const CALIB_TOTAL = 1.021;
+const CALIB_TOTAL = 1.030;
 const ELO_START = 1500;
 const ELO_K = 28;
 const ELO_HCA = 100;
